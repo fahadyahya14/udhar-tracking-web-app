@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Udhar book</title>
+<meta name="description" content="A simple udhar (credit) book. Add a name, amount and date; next time tap + to add the same amount again, or mark it paid.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1a19" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Udhar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ef);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#e4e4e0,#353533);--y:#ffe600}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+button{font:inherit;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,button{border-radius:10px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+header{padding:max(22px,env(safe-area-inset-top,0px)) 0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em}
+#st{font-size:13px;color:var(--mute);text-align:right}
+.tl{margin:20px 0 0;font-size:15px;color:var(--mute)}
+#tot{font-size:clamp(42px,11vw,60px);line-height:1.05;font-weight:600;letter-spacing:-.03em;margin:4px 0 6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#sum{color:var(--mute);font-size:15px;margin:0}
+
+.band{background:var(--plane);padding:18px 0 14px}
+form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr) auto;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+input{font:inherit;font-size:16px;height:48px;padding:0 12px;border:1px solid var(--plane);background:var(--bg);color:var(--ink);width:100%;-webkit-appearance:none;appearance:none}
+input::placeholder{color:var(--mute)}
+input[type=date]{display:flex;align-items:center}
+input::-webkit-date-and-time-value{text-align:left}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.go{height:48px;padding:0 28px;border:0;background:var(--y);color:#111;font-weight:700;font-size:17px}
+.go:active{transform:translateY(1px)}
+#hint{grid-column:1/-1;font-size:14px;margin:0;min-height:21px}
+@media(max-width:600px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fn,.go{grid-column:1/-1}}
+
+.lh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:26px 0 8px}
+h2{font-size:15px;font-weight:700;margin:0}
+.lh span{font-size:13px;color:var(--mute)}
+#list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.p{border-bottom:1px solid var(--line)}
+.p.on{border-bottom:2px solid var(--ink)}
+.hd{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"nm bal acts" "meta bal acts";column-gap:16px;row-gap:2px;align-items:center;padding:14px 0;min-height:72px}
+.ph{grid-area:nm;justify-self:start;background:none;border:0;padding:0;text-align:left;font-size:19px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.ph::after{content:"";position:absolute;inset:0}
+.ph:focus-visible{outline:none}
+.ph:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px;border-radius:8px}
+.meta{grid-area:meta;font-size:13px;color:var(--mute)}
+.bal{grid-area:bal;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.p.set .bal{color:var(--mute);font-size:15px;font-weight:500}
+.acts{grid-area:acts;position:relative;z-index:1;display:flex;gap:8px}
+.acts button{height:44px;min-width:64px;padding:0 14px;border-radius:999px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.q{background:var(--ink);color:var(--bg);border:1.5px solid var(--ink)}
+.pq{background:none;border:1.5px solid var(--ink)}
+.acts button:active{transform:scale(.96)}
+@media(max-width:600px){.hd{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm bal" "meta acts";row-gap:8px}.acts{justify-self:end}}
+
+.det{padding:0 0 18px}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dr input{border-color:var(--line)}
+.db{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.db button{flex:1 1 140px;height:48px;font-weight:700}
+.add{background:var(--ink);color:var(--bg);border:1.5px solid var(--ink)}
+.pay{background:none;border:1.5px solid var(--ink)}
+.paymode .pay{background:var(--ink);color:var(--bg)}
+.paymode .add{background:none;color:var(--ink)}
+.full{display:block;width:100%;margin-top:10px;height:48px;background:none;border:1.5px dashed var(--ink);font-weight:600}
+.bad{border-color:var(--ink)!important;box-shadow:0 0 0 2px var(--ink)}
+.hist{list-style:none;padding:0;margin:16px 0 0}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;font-size:15px;border-top:1px dashed var(--line);min-height:46px;font-variant-numeric:tabular-nums}
+.hist .pd{color:var(--mute)}
+.hist li.ing{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}
+.hist li.ing .et{flex:1 1 100%;font-size:13px;font-weight:600}
+.hist li.ing input{flex:1 1 120px;height:44px;border-color:var(--line)}
+.hist li.ing button{height:44px;padding:0 16px;font-weight:700;border:1.5px solid var(--ink);background:none}
+.hist li.ing .sv{background:var(--ink);color:var(--bg)}
+.ic{width:44px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;padding:0}
+.ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dz{margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rm{background:none;border:0;color:var(--mute);text-decoration:underline;padding:0;min-height:44px}
+.cf button{height:40px;padding:0 14px;border-radius:8px;border:1.5px solid var(--ink);background:none;font-weight:600}
+.cf .yes{background:var(--ink);color:var(--bg)}
+
+.msg{color:var(--mute);padding:28px 0;margin:0;font-size:16px}
+#empty{padding:36px 0 12px;max-width:60ch}
+#empty b{display:block;color:var(--ink);font-size:22px;font-weight:600;margin-bottom:4px}
+.ex{display:inline-flex;gap:14px;margin-top:14px;padding:10px 14px;border:1px dashed var(--mute);border-radius:10px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+footer{background:var(--plane);margin-top:48px;padding:22px 0 calc(110px + env(safe-area-inset-bottom,0px))}
+footer p{margin:0 0 12px;font-size:14px;max-width:60ch}
+.bk{display:flex;gap:10px;flex-wrap:wrap}
+.bk button{height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);font-weight:600}
+
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111;color:#fff;border:1px solid #3a3a38;border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;font-size:15px;width:max-content;max-width:calc(100% - 32px);min-height:52px;box-shadow:0 8px 28px rgb(0 0 0/.22);z-index:5}
+#toast span{overflow-wrap:anywhere;padding:8px 0}
+#toast button{background:none;border:0;color:var(--y);font-weight:700;height:40px;padding:0 12px;flex:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top"><h1>Udhar</h1><span id="st">Saved on this device</span></div>
+  <p class="tl">Total udhar</p>
+  <div id="tot">Rs 0</div>
+  <p id="sum">Nothing added yet</p>
+</header>
+
+<section class="band">
+  <form id="f" class="wrap" autocomplete="off" novalidate>
+    <label class="fn">Name<input id="name" list="names" placeholder="e.g. Hamza" autocapitalize="words" enterkeyhint="next"></label>
+    <label>Amount (Rs)<input id="amt" type="number" inputmode="decimal" min="0" step="any" placeholder="50" enterkeyhint="done"></label>
+    <label>Date<input id="date" type="date"></label>
+    <button class="go" type="submit">Add</button>
+    <p id="hint" aria-live="polite"></p>
+  </form>
+  <datalist id="names"></datalist>
+</section>
+
+<main class="wrap">
+  <div class="lh"><h2>People</h2><span>Tap a name for history and edits</span></div>
+  <ul id="list"></ul>
+  <p id="nomatch" class="msg" hidden>No one by that name yet. Press Add to start a new person.</p>
+  <div id="empty" class="msg" hidden>
+    <b>No udhar yet</b>
+    Type a name, the amount and the date above, then press Add. Next time the person shows up here: tap + to add again with the same amount, or Paid when they pay you back.
+    <div class="ex" aria-hidden="true"><span>Hamza</span><span>Rs 50</span><span>Today</span></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Your udhar is saved in this browser on this device only. Download a backup now and then, and use Restore to move it to a new phone or browser.</p>
+    <div class="bk">
+      <button id="bk" type="button">Download backup</button>
+      <button id="rsb" type="button">Restore backup</button>
+      <input id="rs" type="file" accept="application/json,.json" hidden>
+    </div>
+  </div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=t=>t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+const today=()=>ymd(new Date());
+const nf=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const money=n=>'Rs '+nf.format(Math.abs(n));
+const smoney=n=>(n<0?'−':'')+money(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fd(d){
+  if(d===today())return 'Today';
+  const y=new Date();y.setDate(y.getDate()-1);
+  if(d===ymd(y))return 'Yesterday';
+  const [Y,M,D]=d.split('-').map(Number);
+  return D+' '+MON[M-1]+(Y!==new Date().getFullYear()?' '+Y:'');
+}
+const clean=n=>String(n).trim().replace(/\s+/g,' ');
+const keyOf=n=>clean(n).toLowerCase();
+const num=v=>parseFloat(String(v).replace(/,/g,''));
+const r2=n=>Math.round(n*100)/100;
+const ok=e=>e&&typeof e.name==='string'&&clean(e.name)&&typeof e.amt==='number'&&isFinite(e.amt)&&e.amt!==0&&typeof e.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date);
+const okId=id=>/^[\w.-]{1,64}$/.test(id);
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const hash=s=>{let h=5381;for(const c of s)h=(h*33+c.codePointAt(0))>>>0;return h.toString(36)};
+const ICON={
+  ed:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+
+/* local database: one record per entry, kept in this browser */
+const LK='udhar.v1';
+let E=new Map(),P=[],byK=new Map(),open=null;
+const rows=new Map();
+function load(){
+  try{const o=JSON.parse(localStorage.getItem(LK)||'{}');E=new Map(Object.entries(o).filter(([id,e])=>okId(id)&&ok(e)))}
+  catch(x){E=new Map()}
+}
+function save(){
+  try{localStorage.setItem(LK,JSON.stringify(Object.fromEntries(E)));$('#st').textContent='Saved on this device';return true}
+  catch(x){$('#st').textContent='Not saved';toast("Couldn't save. Your browser may be blocking storage.");return false}
+}
+function put(id,e){E.set(id,e);save();render()}
+function del(id){E.delete(id);save();render()}
+
+/* toast with undo */
+let tt=null,undoFn=null;
+function toast(msg,undo){
+  $('#tmsg').textContent=msg;undoFn=undo||null;$('#undo').hidden=!undo;$('#toast').hidden=false;
+  clearTimeout(tt);tt=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},undo?6000:3500);
+}
+$('#undo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').hidden=true;if(f)f()});
+
+function addEntry(name,amt,date,msg){
+  const id=nid();
+  put(id,{name:clean(name),amt:r2(amt),date,ts:Date.now()});
+  toast(msg,()=>del(id));
+}
+
+/* group entries into people */
+function group(){
+  const m=new Map();
+  for(const [id,e] of E){
+    const k=keyOf(e.name);let p=m.get(k);
+    if(!p)m.set(k,p={k,list:[],bal:0});
+    p.list.push({id,name:e.name,amt:e.amt,date:e.date,ts:e.ts||0});p.bal+=e.amt;
+  }
+  const newest=arr=>arr.reduce((a,b)=>b.ts>a.ts?b:a);
+  for(const p of m.values()){
+    p.list.sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+    p.bal=r2(p.bal);
+    const adds=p.list.filter(x=>x.amt>0);
+    p.last=adds.length?newest(adds).amt:0;
+    p.name=clean(newest(p.list).name);
+    p.set=Math.abs(p.bal)<0.005;
+  }
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+}
+
+function mk(k){
+  const s=hash(k),el=document.createElement('li');
+  el.className='p';el.dataset.k=k;
+  el.innerHTML=`<div class="hd"><button class="ph" type="button" aria-expanded="false" aria-controls="det-${s}"></button><span class="meta"></span><span class="bal"></span><div class="acts"><button class="q" type="button"></button><button class="pq" type="button">Paid</button></div></div>`+
+  `<div class="det" id="det-${s}" hidden><div class="dr"><label><span class="al">Amount (Rs)</span><input class="da" id="amt-${s}" type="number" inputmode="decimal" min="0" step="any" enterkeyhint="done"></label><label>Date<input class="dd" id="date-${s}" type="date"></label></div>`+
+  `<div class="db"><button class="add" type="button">+ Add udhar</button><button class="pay" type="button">Paid back</button></div><button class="full" type="button"></button>`+
+  `<ul class="hist"></ul><div class="dz"><button class="rm" type="button">Delete this person</button><span class="cf" hidden><span class="cft"></span> <button class="yes" type="button">Delete</button> <button class="no" type="button">Keep</button></span></div></div>`;
+  return el;
+}
+
+function fill(el,p){
+  const n=p.list.length,owes=p.bal>0.004;
+  el.querySelector('.ph').textContent=p.name;
+  el.querySelector('.meta').textContent=`Last ${fd(p.list[0].date)} · ${n} ${n===1?'entry':'entries'}`;
+  el.querySelector('.bal').textContent=p.set?'Settled':smoney(p.bal);
+  el.classList.toggle('set',p.set);
+  const q=el.querySelector('.q');
+  q.hidden=!p.last;
+  if(p.last){q.textContent='+ '+nf.format(p.last);q.setAttribute('aria-label',`Add ${money(p.last)} for ${p.name} today`)}
+  const pq=el.querySelector('.pq');
+  pq.hidden=!owes;pq.setAttribute('aria-label',`${p.name} paid`);
+  const full=el.querySelector('.full');
+  full.hidden=!owes;full.textContent=`Paid in full · ${money(p.bal)}`;
+  if(!el.querySelector('.hist li.ing')){
+    el.querySelector('.hist').innerHTML=p.list.map(x=>`<li data-id="${esc(x.id)}"><span>${esc(fd(x.date))}</span><span${x.amt<0?' class="pd"':''}>${x.amt<0?'Paid back '+esc(money(x.amt)):'+ '+esc(money(x.amt))}</span><button class="ic ed" type="button" aria-label="Edit this entry">${ICON.ed}</button><button class="ic x" type="button" aria-label="Delete this entry">${ICON.x}</button></li>`).join('');
+  }
+  el.querySelector('.cft').textContent=`Delete all ${n} ${n===1?'entry':'entries'} for ${p.name}?`;
+}
+
+function render(){
+  P=group();byK=new Map(P.map(p=>[p.k,p]));
+  const tot=r2(P.reduce((s,p)=>s+p.bal,0));
+  $('#tot').textContent=smoney(tot);
+  const openN=P.filter(p=>!p.set).length,setN=P.length-openN;
+  $('#sum').textContent=P.length?`${openN} ${openN===1?'person':'people'} with udhar`+(setN?` · ${setN} settled`:''):'Nothing added yet';
+  const ul=$('#list'),seen=new Set();
+  P.forEach((p,i)=>{
+    let el=rows.get(p.k);
+    if(!el){el=mk(p.k);rows.set(p.k,el)}
+    seen.add(p.k);fill(el,p);
+    if(ul.children[i]!==el)ul.insertBefore(el,ul.children[i]||null);
+  });
+  for(const [k,el] of rows)if(!seen.has(k)){el.remove();rows.delete(k);if(open===k)open=null}
+  $('#names').innerHTML=P.map(p=>`<option value="${esc(p.name)}"></option>`).join('');
+  $('#empty').hidden=E.size>0;
+  filter();hint();
+}
+
+/* main form */
+const fN=$('#name'),fA=$('#amt'),fD=$('#date');
+let touched=false;
+fD.value=today();
+function hint(t){
+  const h=$('#hint');
+  if(t){h.textContent=t;return}
+  const n=clean(fN.value),p=byK.get(keyOf(n));
+  h.textContent=p?`${p.name}: ${p.set?'settled':smoney(p.bal)} so far.`+(p.last&&!touched?` Amount set to last time (${money(p.last)}).`:''):n?`New person: ${n}`:'';
+}
+function filter(){
+  const q=keyOf(fN.value);let n=0;
+  for(const [k,el] of rows){const m=!q||k.includes(q);el.hidden=!m;if(m)n++}
+  $('#nomatch').hidden=!(q&&n===0&&E.size>0);
+}
+fN.addEventListener('input',()=>{
+  const p=byK.get(keyOf(fN.value));
+  if(!touched)fA.value=p&&p.last?p.last:'';
+  hint();filter();
+});
+fA.addEventListener('input',()=>{touched=fA.value!=='';fA.classList.remove('bad');hint()});
+fN.addEventListener('keydown',e=>{if(e.key==='Enter'&&!fA.value){e.preventDefault();fA.focus()}});
+$('#f').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const n=clean(fN.value),a=num(fA.value);
+  if(!n){fN.focus();hint('Type a name first.');return}
+  if(!(a>0)){fA.classList.add('bad');fA.focus();hint('Type an amount.');return}
+  const p=byK.get(keyOf(n)),nm=p?p.name:n;
+  addEntry(nm,a,fD.value||today(),`Added ${money(a)} for ${nm}`);
+  fN.value='';fA.value='';touched=false;fD.value=today();
+  fN.blur();fA.blur();
+  filter();hint();
+});
+
+/* person panel */
+function shut(el){
+  el.querySelector('.det').hidden=true;el.classList.remove('on');
+  el.querySelector('.ph').setAttribute('aria-expanded','false');el.querySelector('.cf').hidden=true;
+}
+function setMode(el,pay){
+  const p=byK.get(el.dataset.k);
+  el.querySelector('.det').classList.toggle('paymode',pay);
+  el.querySelector('.al').textContent=pay?'Amount paid (Rs)':'Amount (Rs)';
+  el.querySelector('.da').value=pay?(p&&p.bal>0?p.bal:''):(p&&p.last?p.last:'');
+  el.querySelector('.da').classList.remove('bad');
+}
+function openPanel(k,pay){
+  const el=rows.get(k);if(!el)return;
+  if(open&&open!==k){const o=rows.get(open);if(o)shut(o)}
+  const det=el.querySelector('.det');
+  if(!det.hidden&&!pay&&!det.classList.contains('paymode')){shut(el);open=null;return}
+  det.hidden=false;el.classList.add('on');el.querySelector('.ph').setAttribute('aria-expanded','true');
+  el.querySelector('.dd').value=today();
+  setMode(el,!!pay);
+  open=k;
+  if(pay)el.querySelector('.da').focus({preventScroll:true});
+  const r=el.getBoundingClientRect();
+  if(r.bottom>innerHeight||r.top<0)el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+$('#list').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const el=b.closest('.p');if(!el)return;
+  const k=el.dataset.k,p=byK.get(k);if(!p)return;
+  const c=b.classList;
+  if(c.contains('ph'))openPanel(k,false);
+  else if(c.contains('q'))addEntry(p.name,p.last,today(),`Added ${money(p.last)} for ${p.name}`);
+  else if(c.contains('pq'))openPanel(k,true);
+  else if(c.contains('add')||c.contains('pay')){
+    const ai=el.querySelector('.da'),a=num(ai.value);
+    if(!(a>0)){ai.classList.add('bad');ai.focus();return}
+    const d=el.querySelector('.dd').value||today();
+    if(c.contains('add')){addEntry(p.name,a,d,`Added ${money(a)} for ${p.name}`)}
+    else{addEntry(p.name,-a,d,`${p.name} paid back ${money(a)}`);setMode(el,false)}
+  }
+  else if(c.contains('full')){
+    if(p.bal>0){addEntry(p.name,-p.bal,today(),`${p.name} paid in full · ${money(p.bal)}`);setMode(el,false)}
+  }
+  else if(c.contains('ed')){
+    const li=b.closest('li'),id=li.dataset.id,e=E.get(id);if(!e)return;
+    li.classList.add('ing');
+    li.innerHTML=`<span class="et">Edit ${e.amt<0?'payment':'udhar'}</span><input class="ea" id="ea-${esc(id)}" type="number" inputmode="decimal" min="0" step="any" value="${esc(Math.abs(e.amt))}" aria-label="Amount"><input class="eday" id="eday-${esc(id)}" type="date" value="${esc(e.date)}" aria-label="Date"><button class="sv" type="button">Save</button><button class="cn" type="button">Cancel</button>`;
+    li.querySelector('.ea').focus();
+  }
+  else if(c.contains('sv')){
+    const li=b.closest('li'),id=li.dataset.id,old=E.get(id);if(!old)return;
+    const ai=li.querySelector('.ea'),a=num(ai.value);
+    if(!(a>0)){ai.classList.add('bad');ai.focus();return}
+    li.classList.remove('ing');
+    put(id,{name:old.name,amt:r2(Math.sign(old.amt)*a),date:li.querySelector('.eday').value||old.date,ts:old.ts||Date.now()});
+    toast('Entry updated',()=>put(id,old));
+  }
+  else if(c.contains('cn')){b.closest('li').classList.remove('ing');render()}
+  else if(c.contains('x')){
+    const id=b.closest('li').dataset.id,e=E.get(id);if(!e)return;
+    del(id);
+    toast('Entry deleted',()=>put(id,e));
+  }
+  else if(c.contains('rm'))el.querySelector('.cf').hidden=false;
+  else if(c.contains('no'))el.querySelector('.cf').hidden=true;
+  else if(c.contains('yes')){
+    const saved=p.list.map(x=>[x.id,E.get(x.id)]);
+    for(const [id] of saved)E.delete(id);
+    save();render();
+    toast(`Deleted ${p.name}`,()=>{for(const [id,e] of saved)E.set(id,e);save();render()});
+  }
+});
+$('#list').addEventListener('input',ev=>ev.target.classList.remove('bad'));
+$('#list').addEventListener('keydown',ev=>{
+  const t=ev.target,el=t.closest('.p');if(!el)return;
+  if(ev.key==='Escape'&&t.matches('.ea,.eday')){t.closest('li').querySelector('.cn').click();return}
+  if(ev.key!=='Enter')return;
+  if(t.matches('.ea,.eday')){ev.preventDefault();t.closest('li').querySelector('.sv').click()}
+  else if(t.matches('.da,.dd')){ev.preventDefault();el.querySelector(el.querySelector('.det').classList.contains('paymode')?'.pay':'.add').click()}
+});
+
+/* backup and restore */
+$('#bk').addEventListener('click',()=>{
+  const data={app:'udhar',version:1,saved:new Date().toISOString(),entries:Object.fromEntries(E)};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=`udhar-backup-${today()}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  toast(`Backup saved · ${E.size} ${E.size===1?'entry':'entries'}`);
+});
+$('#rsb').addEventListener('click',()=>$('#rs').click());
+$('#rs').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());
+    const src=o&&o.entries&&typeof o.entries==='object'?o.entries:o;
+    const added=[];
+    for(const [id,e] of Object.entries(src||{}))
+      if(okId(id)&&ok(e)&&!E.has(id))added.push([id,{name:clean(e.name),amt:r2(e.amt),date:e.date,ts:+e.ts||0}]);
+    if(!added.length){toast('Nothing new in that backup');return}
+    for(const [id,e] of added)E.set(id,e);
+    save();render();
+    toast(`Restored ${added.length} ${added.length===1?'entry':'entries'}`,()=>{for(const [id] of added)E.delete(id);save();render()});
+  }catch(x){toast("That file isn't an udhar backup")}
+});
+
+/* keep other tabs in step, ask the browser to keep the data */
+addEventListener('storage',e=>{if(e.key===LK){load();render()}});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+load();
+render();
+}
+</script>
+</body>
+</html>
